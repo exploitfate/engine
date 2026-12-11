@@ -279,7 +279,15 @@ abstract class Request
             $requestUri = '/';
         }
 
-        return (string)$requestUri;
+        // A run of leading slashes (or backslashes, which browsers read as
+        // slashes) becomes one "/". reload() takes the page with
+        // parse_url(..., PHP_URL_PATH), which reads "//?cid=4060" as a
+        // host-relative URL with an empty host: no path, so the visitor got a
+        // 302 with an empty Location and a blank page (2026-12-11,
+        // assignmentpay.com, a Reddit comment linked "//?cid=4060"). This way
+        // every path lands on its page, and "//other.host/..." can never become
+        // a Location that leaves the site.
+        return preg_replace('#^[/\\\\]{2,}#', '/', (string)$requestUri);
     }
 
     /**
